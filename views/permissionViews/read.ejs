@@ -1,0 +1,237 @@
+<div class="border-2 w-full mt-10 p-4 bg-gray-200">
+  <h2 class="text-xl font-bold mb-4">User List</h2>
+
+  <% if (user.canRead) { %> <!-- only render if canRead -->
+    <ul class="divide-y">
+
+      <% users.forEach(function(userToView) { %>
+        <li id="user-<%= userToView.id %>" class="py-2 flex justify-between items-center">
+          <span>
+            <div data-userid="<%= userToView.id %>"
+              class="<%= user.canUpdate ? 'cursor-pointer hover:underline hover:text-blue-600' : '' %>" <% if
+              (user.canUpdate) { %> onclick="openEditModal('<%= userToView.id %>')" <% } %>>
+                  <%= userToView.username %> (<%= userToView.email %>)
+            </div>
+
+          </span>
+
+          <span class="p-2 flex justify-between items-center gap-4">
+            Admin: <%= userToView.isAdmin ? 'Yes' : 'No' %>
+
+              <% if (user.canDelete) { %>
+                <button class="bg-red-500 text-white px-2 py-1 rounded cursor-pointer hover:bg-red-700"
+                  onclick="deleteUser('<%= userToView.id %>')">
+                  Delete
+                </button>
+                <% } %>
+          </span>
+        </li>
+        <% }) %>
+
+    </ul>
+    <% } else { %>
+      <p>You do not have permission to view users.</p>
+      <% } %>
+</div>
+
+<%# This is the modal for upadating user modal %>
+
+
+<div id="userUpdateModal" class="fixed inset-0 flex items-center justify-center hidden bg-[rgba(0,0,0,0.7)]">
+  <div class="bg-gray-200 rounded-lg shadow-lg w-96 p-6 relative">
+    <h2 class="text-xl font-bold mb-4">Update User</h2>
+
+    <!-- this is the form that accepts the users that you want to update   -->
+    <form id="userUpdateForm">
+      <div class="mb-3">
+        <label class="block text-sm font-medium">Username</label>
+        <input id="username" name="username" class="mt-1 w-full border rounded px-3 py-2" />
+      </div>
+      <div class="mb-3">
+        <label class="block text-sm font-medium">Email</label>
+        <input id="email" type="email" name="email" class="mt-1 w-full border rounded px-3 py-2" />
+      </div>
+      <div class="mb-3">
+        <label class="block text-sm font-medium">Password</label>
+        <input id="password" type="password" name="password" class="mt-1 w-full border rounded px-3 py-2" />
+      </div>
+
+      <div class="mb-3">
+        <label class="inline-flex items-center space-x-2">
+          <input type="checkbox" name="isAdmin" class="rounded">
+          <span>Is Admin</span>
+        </label>
+      </div>
+
+      <p class="font-semibold mt-2 mb-1">Permissions:</p>
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <label class="inline-flex items-center space-x-2">
+          <input type="checkbox" name="canCreate">
+          <span>Create</span>
+        </label>
+        <label class="inline-flex items-center space-x-2">
+          <input type="checkbox" name="canRead">
+          <span>Read</span>
+        </label>
+        <label class="inline-flex items-center space-x-2">
+          <input type="checkbox" name="canUpdate">
+          <span>Update</span>
+        </label>
+        <label class="inline-flex items-center space-x-2">
+          <input type="checkbox" name="canDelete">
+          <span>Delete</span>
+        </label>
+      </div>
+
+      <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+        Save changes
+      </button>
+    </form>
+  </div>
+</div>
+
+
+<script>
+  const model = document.getElementById('userUpdateModal');
+  const closeBtnn = document.getElementById('closeUserUpdateModal');
+  const formm = document.getElementById('userUpdateForm');
+
+  let currentEditingUserId = null;
+
+  async function openEditModal(userID) {
+    console.log('this is to test the running of the funtion', userID);
+    currentEditingUserId = userID;
+    try {
+      const res = await fetch(`admin/users/${userID}`)
+      const user = await res.json();
+      // console.log(user)
+      if (res.ok) {
+        formm.username.value = user.username;
+        formm.email.value = user.email;
+        formm.password.value = ''; // empty for security, or remove if not needed
+        formm.isAdmin.checked = user.isAdmin;
+
+        formm.canCreate.checked = user.permissions.canCreate;
+        formm.canRead.checked = user.permissions.canRead;
+        formm.canUpdate.checked = user.permissions.canUpdate;
+        formm.canDelete.checked = user.permissions.canDelete;
+
+        // show modal
+        model.classList.remove('hidden');
+      }
+    } catch (err) {
+      alert('Could not load user info');
+      console.error('Failed to fetch user:', err);
+    }
+  }
+
+  // Optional: close modal when clicking outside content
+  model.addEventListener('click', e => {
+    if (e.target === model) model.classList.add('hidden');
+  });
+
+  // Handle submit
+  formm.addEventListener('submit', e => {
+    e.preventDefault();
+
+    const body = {
+      username: formm.username.value,
+      email: formm.email.value,
+      password: formm.password.value,
+      isAdmin: formm.isAdmin.checked,
+      canCreate: formm.canCreate.checked,
+      canRead: formm.canRead.checked,
+      canUpdate: formm.canUpdate.checked,
+      canDelete: formm.canDelete.checked
+    };
+
+    // use the saved ID here
+    fetch(`admin/users/${currentEditingUserId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    })
+      .then(res => {
+        if (!res.ok) throw new Error('Update failed');
+        return res.json();
+      })
+      .then(updatedUser => {
+        // Update the visible list item
+        const li = document.getElementById('user-' + currentEditingUserId);
+        if (li) {
+          li.querySelector('div[data-userid]').textContent =
+            `${updatedUser.username} (${updatedUser.email})`;
+        }
+        model.classList.add('hidden');
+      })
+      .catch(err => {
+        console.error(err);
+        alert('Could not update user');
+      });
+  });
+  e.preventDefault();
+
+  const body = {
+    username: formm.username.value,
+    email: formm.email.value,
+    password: formm.password.value,
+    isAdmin: formm.isAdmin.checked,
+    canCreate: formm.canCreate.checked,
+    canRead: formm.canRead.checked,
+    canUpdate: formm.canUpdate.checked,
+    canDelete: formm.canDelete.checked
+  };
+
+  fetch(`admin/users/${currentEditingUserId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  })
+    .then(res => {
+      if (!res.ok) throw new Error('Update failed');
+      return res.json();
+    })
+    .then(updatedUser => {
+      // Update the visible list item
+      const li = document.getElementById('user-' + currentEditingUserId);
+      if (li) {
+        li.querySelector('div[data-userid]').textContent =
+          `${updatedUser.username} (${updatedUser.email})`;
+      }
+      model.classList.add('hidden');
+    })
+    .catch(err => {
+      console.error(err);
+      alert('Could not update user');
+    });
+
+
+
+  async function deleteUser(userID) {
+    if (confirm('Do you really want to delete this user')) {
+      try {
+        const res = await fetch(`admin/users/${userID}`, {
+          method: 'DELETE'
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          alert(`Error: ${err.error || 'Failed to delete user'}`);
+          return;
+        }
+
+        // success
+        alert('User deleted seccessfully');
+        location.reload();
+      } catch (error) {
+        console.error(error);
+        alert('An error occurred while deleting the user');
+      }
+    }
+  }
+
+</script>

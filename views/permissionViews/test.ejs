@@ -1,0 +1,34 @@
+<div class="border-2 w-full mt-10 p-4 bg-gray-200">
+  <h2 class="text-xl font-bold mb-4">User List</h2>
+
+  <% if (user.canRead) { %> <!-- only render if canRead -->
+  <ul class="divide-y">
+    <% users.forEach(function(userToView) { %>
+      <li id="user-<%= userToView.id %>" class="py-2 flex justify-between items-center">
+        <span>
+          <div 
+            class="<%= user.canUpdate ? 'cursor-pointer hover:underline hover:text-blue-600' : '' %>"
+            data-userid="<%= userToView.id %>"
+            <% if (user.canUpdate) { %> onclick="openEditModal(<%= userToView.id %>)" <% } %>>
+              <%= userToView.username %> (<%= userToView.email %>)
+          </div>
+        </span>
+
+        <span class="p-2 flex justify-between items-center gap-4">
+          Admin: <%= userToView.isAdmin ? 'Yes' : 'No' %>
+
+          <% if (user.canDelete) { %>
+            <button
+              class="bg-red-500 text-white px-2 py-1 rounded" 
+              onclick="deleteUser('<%= userToView.id %>')">
+              Delete
+            </button>
+          <% } %>
+        </span>
+      </li>
+    <% }) %>
+  </ul>
+  <% } else { %>
+    <p>You do not have permission to view users.</p>
+  <% } %>
+</div>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <%- include('./partials/head') %>
+        <title>Homepage</title>
+</head>
+
+<%- include('./partials/script') %>
+    <!-- //Tailwind Css CDN script -->
+
+    <body class="bg-gray-400">
+        <%- include('./partials/nav') %>
+
+            <div class="text-9xl font-bold italic text-clifford 
+            w-full h-60 
+        flex justify-center items-center">Hello <%= user.username%>
+            </div>
+
+
+            <% if (user.isAdmin) { %>
+  <!-- Admin gets all CRUD features -->
+  <%- include('./permissionViews/create') %>
+  <%- include('./permissionViews/read') %>
+<% } else { %>
+  <!-- Non-admin users: check individual permissions -->
+  <% if (user.canCreate) { %>
+    <%- include('./permissionViews/create') %>
+  <% } %>
+
+  <% if (user.canRead) { %>
+    <%- include('./permissionViews/read') %>
+  <% } %>
+<% } %>
+
+                        <!-- hidden modal for creating users -->
+                        <div id="userModal" class="fixed inset-0 flex items-center justify-center hidden bg-[rgba(0,0,0,0.7)]">
+                            <div class="bg-gray-200 rounded-lg shadow-lg w-96 p-6 relative">
+                                <button id="closeUserModal"
+                                    class="absolute top-2 right-2 text-gray-500 cursor-pointer">&times;</button>
+                                <h2 class="text-xl font-bold mb-4">Create User</h2>
+
+                                <!-- this is the form that accepts the users that you want to create  -->
+                                <form id="userForm">
+                                    <div class="mb-3">
+                                        <label class="block text-sm font-medium">Username</label>
+                                        <input name="username" class="mt-1 w-full border rounded px-3 py-2" required />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="block text-sm font-medium">Email</label>
+                                        <input type="email" name="email" class="mt-1 w-full border rounded px-3 py-2"
+                                            required />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="block text-sm font-medium">Password</label>
+                                        <input type="password" name="password"
+                                            class="mt-1 w-full border rounded px-3 py-2" required />
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="inline-flex items-center space-x-2">
+                                            <input type="checkbox" name="isAdmin" class="rounded">
+                                            <span>Is Admin</span>
+                                        </label>
+                                    </div>
+
+                                    <p class="font-semibold mt-2 mb-1">Permissions:</p>
+                                    <div class="grid grid-cols-2 gap-2 mb-4">
+                                        <label class="inline-flex items-center space-x-2">
+                                            <input type="checkbox" name="canCreate">
+                                            <span>Create</span>
+                                        </label>
+                                        <label class="inline-flex items-center space-x-2">
+                                            <input type="checkbox" name="canRead">
+                                            <span>Read</span>
+                                        </label>
+                                        <label class="inline-flex items-center space-x-2">
+                                            <input type="checkbox" name="canUpdate">
+                                            <span>Update</span>
+                                        </label>
+                                        <label class="inline-flex items-center space-x-2">
+                                            <input type="checkbox" name="canDelete">
+                                            <span>Delete</span>
+                                        </label>
+                                    </div>
+
+                                    <button type="submit"
+                                        class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                                        Save User
+                                    </button>
+                                </form>
+
+                                <!-- ----------------form ends here------------------------ -->
+                            </div>
+                        </div>
+                    
+    </body>
+
+<!-- --------------this is the script for creating user----------------------- -->
+<script>
+        const openBtn = document.getElementById('openUserModal');
+        const closeBtn = document.getElementById('closeUserModal');
+        const modal = document.getElementById('userModal');
+        const form = document.getElementById('userForm');
+
+        console.log('htis is the tag for opening user model', openBtn);
+
+        openBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+        openBtn.addEventListener('click', () => modal.classList.add('bg-opacity-25'));
+        closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+
+
+            const formData = new FormData(form);           // read the inputs
+            const data = Object.fromEntries(formData);
+
+
+            ['isAdmin', 'canCreate', 'canRead', 'canUpdate', 'canDelete'].forEach(key => {
+                data[key] = form.querySelector(`[name="${key}"]`).checked;
+            });
+            console.log(data);      //testing log
+            console.log('Sending to server:', data);
+
+            const res = await fetch('/user/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                alert('User created!');
+                modal.classList.add('hidden');
+                form.reset();
+            } else {
+                alert('Error creating user');
+            }
+        });
+
+        // ---------------This is the utility for autochecking all boxes when someone clicks on isAdmin----------------------
+        
+        const isAdminCheckbox = form.querySelector('[name="isAdmin"]');
+        const permissionCheckboxes = [
+            form.querySelector('[name="canCreate"]'),
+            form.querySelector('[name="canRead"]'),
+            form.querySelector('[name="canUpdate"]'),
+            form.querySelector('[name="canDelete"]'),
+        ];
+
+        // whenever isAdmin changes:
+        isAdminCheckbox.addEventListener('change', () => {
+            if (isAdminCheckbox.checked) {
+                // tick all permissions
+                permissionCheckboxes.forEach(cb => cb.checked = true);
+            } else {
+                // optional: untick all permissions when admin unchecked
+                permissionCheckboxes.forEach(cb => cb.checked = false);
+            }
+        });
+
+</script>
+
+</html>
